@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Content Intelligence — Multi-Platform Creator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #1e88e5;
+      --accent: #ffc107;
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --text: #1a2332;
+      --text-muted: #5c6b7a;
+      --border: #e4eaf0;
+      --shadow: 0 4px 24px rgba(26, 35, 50, 0.06);
+      --radius: 14px;
+      --transition: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+
+    .bg-pattern {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(30, 136, 229, 0.12), transparent),
+        radial-gradient(ellipse 60% 40% at 100% 100%, rgba(255, 193, 7, 0.08), transparent);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 4rem;
+      transition: max-width 0.35s var(--transition);
+    }
+
+    .app.wide {
+      max-width: min(1400px, 96vw);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), #42a5f5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 1.1rem;
+      box-shadow: 0 4px 12px rgba(30, 136, 229, 0.35);
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-top: 0.35rem;
+    }
+
+    .screen {
+      display: none;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .screen.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.75rem;
+    }
+
+    .card-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    label.field-label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-bottom: 0.5rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 160px;
+      padding: 1rem 1.1rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      resize: vertical;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background: #fafbfc;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30, 136, 229, 0.15);
+      background: #fff;
+    }
+
+    textarea::placeholder { color: #9aa8b5; }
+
+    .platforms-section { margin-top: 1.75rem; }
+
+    .platform-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 480px) {
+      .platform-grid { grid-template-columns: 1fr; }
+    }
+
+    .platform-option {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .platform-option input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .platform-card {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 1rem 1.1rem;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+      user-select: none;
+    }
+
+    .platform-option input:checked + .platform-card {
+      border-color: var(--primary);
+      background: rgba(30, 136, 229, 0.06);
+    }
+
+    .platform-option input:focus-visible + .platform-card {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .platform-option:hover .platform-card {
+      border-color: #b8d4f0;
+    }
+
+    .platform-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+
+    .platform-icon.xhs { background: #ff2442; color: #fff; }
+    .platform-icon.douyin { background: #111; color: #fff; }
+    .platform-icon.kuaishou { background: #ff6600; color: #fff; }
+    .platform-icon.wechat { background: #07c160; color: #fff; }
+
+    .platform-info strong {
+      display: block;
+      font-size: 0.95rem;
+    }
+
+    .platform-info span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .hint {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+    }
+
+    .error-msg {
+      color: #d32f2f;
+      font-size: 0.85rem;
+      margin-top: 0.75rem;
+      display: none;
+    }
+
+    .error-msg.visible { display: block; }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 1.75rem;
+      padding: 0.95rem 1.5rem;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary), #1976d2);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 4px 14px rgba(30, 136, 229, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(30, 136, 229, 0.4);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Loading screen */
+    .loading-card {
+      text-align: center;
+      padding: 3rem 2rem;
+    }
+
+    .loading-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+      color: var(--text);
+    }
+
+    .loading-sub {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 2rem;
+    }
+
+    .progress-wrap {
+      height: 8px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 0.75rem;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transition: width 0.25s ease;
+    }
+
+    .progress-pct {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .loading-steps {
+      margin-top: 2rem;
+      text-align: left;
+      max-width: 320px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .loading-step {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      padding: 0.4rem 0;
+      transition: color 0.3s;
+    }
+
+    .loading-step.done { color: var(--text); }
+    .loading-step.active { color: var(--primary); font-weight: 500; }
+
+    .step-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    .loading-step.active .step-dot {
+      background: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30, 136, 229, 0.25);
+      animation: pulse 1.2s infinite;
+    }
+
+    .loading-step.done .step-dot { background: #4caf50; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* Results */
+    .brief-card {
+      margin-bottom: 1.5rem;
+      border-left: 4px solid var(--accent);
+    }
+
+    .brief-text {
+      font-size: 0.95rem;
+      white-space: pre-wrap;
+      color: var(--text);
+    }
+
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .results-header h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .btn-secondary {
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg);
+      border-color: #c5d0db;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+
+    @media (max-width: 900px) {
+      .results-grid { grid-template-columns: 1fr; }
+    }
+
+    .platform-result {
+      margin-bottom: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 390px;
+    }
+
+    .platform-result-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .platform-result-header h3 {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .platform-result-body {
+      flex: 1;
+      max-height: 277px;
+      overflow-y: auto;
+      font-size: 0.92rem;
+      white-space: pre-wrap;
+      line-height: 1.65;
+      color: #2d3a47;
+      padding: 1rem 1.15rem;
+      background: #fafbfc;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .copy-btn {
+      margin-left: auto;
+      font-size: 0.78rem;
+      padding: 0.3rem 0.65rem;
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      cursor: pointer;
+      font-weight: 600;
+      font-family: inherit;
+      border-radius: 6px;
+    }
+
+    .copy-btn:hover { background: rgba(30, 136, 229, 0.08); }
+
+    footer.note {
+      text-align: center;
+      margin-top: 2rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-pattern" aria-hidden="true"></div>
+
+  <div class="app" id="app-root">
+    <header>
+      <div class="logo">
+        <div class="logo-icon" aria-hidden="true">CI</div>
+        <h1>Content Intelligence</h1>
+      </div>
+      <p>Turn one brief into platform-ready copy for Chinese social channels</p>
+    </header>
+
+    <!-- Screen 1: Input -->
+    <section id="screen-input" class="screen active" aria-label="Create content">
+      <div class="card">
+        <p class="card-title">New creation</p>
+        <label class="field-label" for="content-input">What would you like to create?</label>
+        <textarea
+          id="content-input"
+          placeholder="Describe your topic, product, or campaign. The AI will match your language (e.g. Chinese or English)."
+          aria-describedby="content-hint"
+        ></textarea>
+        <p id="content-hint" class="hint">Generated copy follows the language and tone of your input.</p>
+
+        <div class="platforms-section">
+          <label class="field-label">Target platforms</label>
+          <div class="platform-grid" role="group" aria-label="Select platforms">
+            <label class="platform-option">
+              <input type="checkbox" name="platform" value="xiaohongshu" checked />
+              <span class="platform-card">
+                <span class="platform-icon xhs" aria-hidden="true">红</span>
+                <span class="platform-info">
+                  <strong>Rednote</strong>
+                  <span>小红书 · Notes & lifestyle</span>
+                </span>
+              </span>
+            </label>
+            <label class="platform-option">
+              <input type="checkbox" name="platform" value="douyin" checked />
+              <span class="platform-card">
+                <span class="platform-icon douyin" aria-hidden="true">抖</span>
+                <span class="platform-info">
+                  <strong>Tiktok</strong>
+                  <span>抖音 · Short video scripts</span>
+                </span>
+              </span>
+            </label>
+            <label class="platform-option">
+              <input type="checkbox" name="platform" value="kuaishou" />
+              <span class="platform-card">
+                <span class="platform-icon kuaishou" aria-hidden="true">快</span>
+                <span class="platform-info">
+                  <strong>Kwai</strong>
+                  <span>快手 · Community-first video</span>
+                </span>
+              </span>
+            </label>
+            <label class="platform-option">
+              <input type="checkbox" name="platform" value="wechat" />
+              <span class="platform-card">
+                <span class="platform-icon wechat" aria-hidden="true">微</span>
+                <span class="platform-info">
+                  <strong>WeChat</strong>
+                  <span>微信公众号 · Long-form articles</span>
+                </span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <p id="form-error" class="error-msg" role="alert"></p>
+        <button type="button" class="btn-primary" id="btn-generate">Generate content</button>
+      </div>
+    </section>
+
+    <!-- Screen 2: Loading -->
+    <section id="screen-loading" class="screen" aria-label="Generating" aria-live="polite">
+      <div class="card loading-card">
+        <p class="loading-title">Researching platform traits & creating content…</p>
+        <p class="loading-sub">Tailoring copy to each channel’s format and audience</p>
+        <div class="progress-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-aria">
+          <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        <p class="progress-pct" id="progress-pct">0%</p>
+        <div class="loading-steps" id="loading-steps"></div>
+      </div>
+    </section>
+
+    <!-- Screen 3: Results -->
+    <section id="screen-results" class="screen" aria-label="Generated content">
+      <div class="results-header">
+        <h2>Your multi-platform content</h2>
+        <button type="button" class="btn-secondary" id="btn-new">Create another</button>
+      </div>
+
+      <div class="card brief-card">
+        <p class="card-title">Your brief</p>
+        <p class="brief-text" id="result-brief"></p>
+      </div>
+
+      <div id="platform-results" class="results-grid"></div>
+    </section>
+
+    <footer class="note">
+      Content Intelligence · LangGraph-powered multi-platform generation
+    </footer>
+  </div>
+
+  <script>
+    const PLATFORMS = {
+      xiaohongshu: {
+        id: "xiaohongshu",
+        name: "Xiaohongshu (小红书)",
+        iconClass: "xhs",
+        icon: "书",
+      },
+      douyin: {
+        id: "douyin",
+        name: "Douyin (抖音)",
+        iconClass: "douyin",
+        icon: "抖",
+      },
+      kuaishou: {
+        id: "kuaishou",
+        name: "Kuaishou (快手)",
+        iconClass: "kuaishou",
+        icon: "快",
+      },
+      wechat: {
+        id: "wechat",
+        name: "WeChat Official Account (微信公众号)",
+        iconClass: "wechat",
+        icon: "微",
+      },
+    };
+
+    const LOADING_STEPS = [
+      "Summarizing your brief",
+      "Researching platform characteristics",
+      "Matching intent to each channel",
+      "Generating optimized copy",
+    ];
+
+    const appRoot = document.getElementById("app-root");
+    const screenInput = document.getElementById("screen-input");
+    const screenLoading = document.getElementById("screen-loading");
+    const screenResults = document.getElementById("screen-results");
+    const contentInput = document.getElementById("content-input");
+    const formError = document.getElementById("form-error");
+    const progressBar = document.getElementById("progress-bar");
+    const progressPct = document.getElementById("progress-pct");
+    const progressAria = document.getElementById("progress-aria");
+    const loadingStepsEl = document.getElementById("loading-steps");
+    const resultBrief = document.getElementById("result-brief");
+    const platformResults = document.getElementById("platform-results");
+
+    function showScreen(name) {
+      [screenInput, screenLoading, screenResults].forEach((el) => el.classList.remove("active"));
+      const map = { input: screenInput, loading: screenLoading, results: screenResults };
+      map[name].classList.add("active");
+      appRoot.classList.toggle("wide", name === "results");
+    }
+
+    function getSelectedPlatforms() {
+      return [...document.querySelectorAll('input[name="platform"]:checked')].map((el) => el.value);
+    }
+
+    function renderLoadingSteps(activeIndex) {
+      loadingStepsEl.innerHTML = LOADING_STEPS.map((label, i) => {
+        let cls = "loading-step";
+        if (i < activeIndex) cls += " done";
+        else if (i === activeIndex) cls += " active";
+        return `<div class="${cls}"><span class="step-dot"></span>${label}</div>`;
+      }).join("");
+    }
+
+    function setProgress(pct) {
+      progressBar.style.width = pct + "%";
+      progressPct.textContent = Math.round(pct) + "%";
+      progressAria.setAttribute("aria-valuenow", Math.round(pct));
+    }
+
+    function runLoadingSimulation(selectedIds) {
+      renderLoadingSteps(0);
+      setProgress(0);
+      const totalMs = 2800 + selectedIds.length * 500;
+
+      return new Promise((resolve) => {
+        const start = Date.now();
+        const tick = () => {
+          const elapsed = Date.now() - start;
+          const pct = Math.min(98, (elapsed / totalMs) * 100);
+          setProgress(pct);
+          const stepIdx = Math.min(
+            LOADING_STEPS.length - 1,
+            Math.floor((elapsed / totalMs) * LOADING_STEPS.length)
+          );
+          renderLoadingSteps(stepIdx);
+          if (elapsed < totalMs) {
+            requestAnimationFrame(tick);
+          } else {
+            setProgress(100);
+            renderLoadingSteps(LOADING_STEPS.length);
+            setTimeout(resolve, 350);
+          }
+        };
+        requestAnimationFrame(tick);
+      });
+    }
+
+    async function fetchGeneratedContent(brief, selectedIds) {
+      const res = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: brief, platforms: selectedIds }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detail = payload.detail;
+        const message = Array.isArray(detail)
+          ? detail.map((d) => d.msg || String(d)).join("; ")
+          : typeof detail === "string"
+            ? detail
+            : payload.message || `Request failed (${res.status})`;
+        throw new Error(message);
+      }
+      return payload;
+    }
+
+    function renderResults(brief, selectedIds, resultsByPlatform) {
+      resultBrief.textContent = brief;
+      platformResults.innerHTML = selectedIds
+        .filter((id) => resultsByPlatform[id])
+        .map((id) => {
+          const p = PLATFORMS[id];
+          const body = resultsByPlatform[id];
+          return `
+          <article class="card platform-result" data-platform="${id}">
+            <div class="platform-result-header">
+              <span class="platform-icon ${p.iconClass}" aria-hidden="true">${p.icon}</span>
+              <h3>${p.name}</h3>
+              <button type="button" class="copy-btn" data-copy>Copy</button>
+            </div>
+            <div class="platform-result-body">${escapeHtml(body)}</div>
+          </article>
+        `;
+        })
+        .join("");
+
+      platformResults.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const body = btn.closest(".platform-result").querySelector(".platform-result-body");
+          navigator.clipboard.writeText(body.textContent).then(() => {
+            const prev = btn.textContent;
+            btn.textContent = "Copied!";
+            setTimeout(() => { btn.textContent = prev; }, 1500);
+          });
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    document.getElementById("btn-generate").addEventListener("click", async () => {
+      const brief = contentInput.value.trim();
+      const selected = getSelectedPlatforms();
+      formError.classList.remove("visible");
+
+      if (!brief) {
+        formError.textContent = "Please enter what you want to create.";
+        formError.classList.add("visible");
+        contentInput.focus();
+        return;
+      }
+      if (selected.length === 0) {
+        formError.textContent = "Please select at least one platform.";
+        formError.classList.add("visible");
+        return;
+      }
+
+      const btn = document.getElementById("btn-generate");
+      btn.disabled = true;
+      showScreen("loading");
+
+      try {
+        const [_, data] = await Promise.all([
+          runLoadingSimulation(selected),
+          fetchGeneratedContent(brief, selected),
+        ]);
+        renderResults(data.brief || brief, selected, data.results || {});
+        showScreen("results");
+      } catch (err) {
+        showScreen("input");
+        formError.textContent =
+          err.message || "Generation failed. Check API keys and try again.";
+        formError.classList.add("visible");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("btn-new").addEventListener("click", () => {
+      showScreen("input");
+      setProgress(0);
+    });
+
+    /** ?screen=input|loading|results — preview UI states without calling the API */
+    (function initPreviewMode() {
+      const params = new URLSearchParams(location.search);
+      const screen = params.get("screen");
+      if (!screen || screen === "input") return;
+
+      if (screen === "loading") {
+        showScreen("loading");
+        setProgress(68);
+        renderLoadingSteps(2);
+        return;
+      }
+
+      if (screen === "results") {
+        const brief =
+          params.get("brief") ||
+          "Introducing our new smart home hub — easy setup, lower energy bills, perfect for busy professionals.";
+        const demo = {
+          xiaohongshu: `Title: ${brief.slice(0, 40)} — Honest review ✨\n\nHey everyone! Sharing my take on "${brief.slice(0, 50)}"\n\n✨ Key takeaway 1: Practical & relatable\n✨ Key takeaway 2: Perfect for daily inspiration\n✨ Key takeaway 3: Worth saving\n\n#lifestyle #review #mustread #notes`,
+          douyin: `[Hook — first 3 sec]\nMost people get this wrong about "${brief.slice(0, 40)}"\n\n[Script]\nShot 1: Problem close-up\nShot 2: Solution demo\nShot 3: Before/after + CTA\n\n[Outro]\nLike & save — tell me your thoughts in the comments!`,
+          kuaishou: `Hey friends! 👋\n\nQuick chat about: ${brief.slice(0, 60)}\n\nThree things I learned:\n1️⃣ Keep it real\n2️⃣ Easy to follow\n3️⃣ Double-tap if this helped!\n\n#community #authentic`,
+          wechat: `# ${brief.slice(0, 50)}\n\n## Introduction\nHow do you cut through the noise? This piece explores "${brief.slice(0, 70)}" in depth.\n\n## Main sections\n1. Context & trends\n2. Methods & examples\n3. Actionable next steps\n\n## Closing\nShare with your network — we'd love your comments below.`,
+        };
+        const selected = params.get("platforms")
+          ? params.get("platforms").split(",").filter(Boolean)
+          : Object.keys(PLATFORMS);
+        renderResults(brief, selected, demo);
+        showScreen("results");
+      }
+    })();
+  </script>
+</body>
+</html>
